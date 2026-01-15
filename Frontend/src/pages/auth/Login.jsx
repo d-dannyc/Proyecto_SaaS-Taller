@@ -247,7 +247,7 @@ function Login() {
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-            <Link to="/recovery" style={s.forgotLink}>
+            <Link to="/forgot-password" style={s.forgotLink}>
               ¿Olvidaste tu contraseña?
             </Link>
           </div>

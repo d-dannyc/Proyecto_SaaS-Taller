@@ -9,6 +9,8 @@ import DashboardLayout from "../layouts/DashboardLayout";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import Recovery from "../pages/auth/Recovery";
+import ForgotPassword from "../pages/auth/ForgotPassword";
+import ResetPassword from "../pages/auth/ResetPassword";
 import Unauthorized from "../pages/auth/Unauthorized";
 
 // Páginas del Dashboard Admin (Flujo B)
@@ -42,6 +44,8 @@ function AppRouter() {
                <Route path="/login" element={<Login />} />
                <Route path="/register" element={<Register />} />
                <Route path="/recovery" element={<Recovery />} />
+               <Route path="/forgot-password" element={<ForgotPassword />} />
+               <Route path="/reset-password" element={<ResetPassword />} />
                <Route path="/unauthorized" element={<Unauthorized />} />
 
                {/* 🟡 FLUJO A: Admin SIN Microempresa (Onboarding) */}

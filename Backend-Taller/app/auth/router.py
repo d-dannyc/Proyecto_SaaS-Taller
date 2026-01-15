@@ -117,9 +117,51 @@ def me(user = Depends(get_current_user), db: Session = Depends(get_db)):
 
 # ---------- RECUPERACIÓN DE CONTRASEÑA ----------
 @router.post("/recover")
-def recover(data: schemas.RecuperacionRequest):
-    token = service.generar_token_recuperacion(data.email)
-    return {"reset_token": token}
+def recover(data: schemas.RecuperacionRequest, db: Session = Depends(get_db)):
+    """
+    Solicita recuperación de contraseña. Envía email con link de reset.
+    """
+    try:
+        from app.core.email_service import send_password_reset_email
+        
+        # Verificar si el usuario existe
+        usuario = service.obtener_usuario_por_email(db, data.email)
+        
+        # Por seguridad, siempre devolvemos el mismo mensaje
+        # (no revelamos si el email existe o no)
+        if not usuario:
+            return {"detail": "Si el email existe, recibirás un enlace de recuperación"}
+        
+        # Generar token
+        token = service.generar_token_recuperacion(data.email)
+        
+        # Intentar enviar email
+        try:
+            email_sent = send_password_reset_email(
+                to_email=data.email,
+                token=token,
+                user_name=usuario.nombre
+            )
+        except Exception as email_error:
+            print(f"Error enviando email: {email_error}")
+            email_sent = False
+        
+        if email_sent:
+            return {"detail": "Se ha enviado un enlace de recuperación a tu email"}
+        else:
+            # Si no se pudo enviar (SMTP no configurado), devolvemos el token para desarrollo
+            return {
+                "detail": "Email no configurado. Usa este token para resetear (solo desarrollo)",
+                "reset_token": token
+            }
+    except Exception as e:
+        print(f"Error en recover: {e}")
+        # Aún así devolvemos el token para no bloquear el desarrollo
+        token = service.generar_token_recuperacion(data.email)
+        return {
+            "detail": "Error procesando solicitud. Usa este token (desarrollo)",
+            "reset_token": token
+        }
 
 
 @router.put("/admin/{id_usuario}/asignar-microempresa")

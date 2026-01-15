@@ -38,17 +38,19 @@ def crear_empresa(empresa: schemas.MicroempresaCreate, db: Session = Depends(get
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-# LISTAR (superadmin ve todas aprobadas, admin y vendedor solo la suya si está aprobada)
+# LISTAR (superadmin ve TODAS, admin y vendedor solo la suya si está activa y aprobada)
 @router.get("/", response_model=list[schemas.MicroempresaResponse])
 def listar_empresas(db: Session = Depends(get_db), user=Depends(get_current_user)):
     rol = get_user_role(user, db)
-    # Base: solo activas
-    query = db.query(service.models.Microempresa).filter_by(estado=True)
     
     if rol == 'superadmin':
-        # SuperAdmin ve todas las empresas aprobadas
-        return query.filter_by(aprobado=True).all()
-    elif rol == 'adminmicroempresa' and user.admin_microempresa.id_microempresa:
+        # SuperAdmin ve TODAS las empresas aprobadas (activas e inactivas)
+        return db.query(service.models.Microempresa).filter_by(aprobado=True).all()
+    
+    # Para otros roles: solo activas
+    query = db.query(service.models.Microempresa).filter_by(estado=True)
+    
+    if rol == 'adminmicroempresa' and user.admin_microempresa.id_microempresa:
         micro = query.filter_by(
             id_microempresa=user.admin_microempresa.id_microempresa,
             aprobado=True
@@ -150,17 +152,23 @@ def subir_logo(id_microempresa: int, file: UploadFile = File(...), db: Session =
         print(f"DEBUG: Error al subir logo: {e}")
         raise HTTPException(status_code=500, detail=f"Error al subir imagen: {str(e)}")
 
-# ELIMINAR (baja lógica, solo superadmin o admin de esa microempresa)
+# TOGGLE ESTADO (activar/desactivar, solo superadmin o admin de esa microempresa)
 @router.delete("/{id_microempresa}")
-def eliminar_microempresa(id_microempresa: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def toggle_estado_microempresa(id_microempresa: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
     rol = get_user_role(user, db)
-    micro = db.query(service.models.Microempresa).filter_by(id_microempresa=id_microempresa, estado=True).first()
+    
+    # Buscar sin filtrar por estado (para poder activar empresas inactivas)
+    micro = db.query(service.models.Microempresa).filter_by(id_microempresa=id_microempresa).first()
     if not micro:
         raise HTTPException(status_code=404, detail="Microempresa no encontrada")
+    
     if rol == 'superadmin' or (rol == 'adminmicroempresa' and user.admin_microempresa.id_microempresa == id_microempresa):
-        micro.estado = False
+        # Toggle: si está activa la desactiva, si está inactiva la activa
+        micro.estado = not micro.estado
         db.commit()
-        return {"detail": "Microempresa dada de baja lógicamente"}
+        
+        accion = "activada" if micro.estado else "desactivada"
+        return {"detail": f"Microempresa {accion} correctamente", "estado": micro.estado}
     else:
         raise HTTPException(status_code=403, detail="No autorizado")
 

@@ -21,6 +21,8 @@ from app.suscripciones.models import Suscripcion
 app = FastAPI(title="SaaS Microempresas")
 origins = [
     "http://localhost:5173", # Puerto por defecto de Vite
+    "http://localhost:5174", # Puerto alternativo de Vite
+    "http://localhost:5175", # Otro puerto alternativo
     "http://localhost:3000", 
 ]
 
